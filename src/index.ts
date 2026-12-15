@@ -2,7 +2,6 @@ import _ from 'lodash'
 import dotenv from 'dotenv'
 import Telegraf, { Extra } from 'telegraf'
 import Firestore from '@google-cloud/firestore'
-import { createPool } from 'slonik'
 import type { Bot, BotContext } from './models/bot'
 import logger from './logger'
 import antispam from './antispam'
@@ -62,7 +61,6 @@ bot.use(async (ctx, next) => {
   }
   */
   ctx.firestore = firestore
-  ctx.postgres = await createPool(process.env.DATABASE_URL)
 
   ctx.now = new Date()
   // ctx.now = new Date('2023-02-03 06:56')

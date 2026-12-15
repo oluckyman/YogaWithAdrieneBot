@@ -1,4 +1,4 @@
-import { sql } from 'slonik'
+import sortBy from 'lodash/sortBy'
 import type { BotContext } from '../models/bot'
 import type { FWFGVideo, Video } from '../types'
 
@@ -19,9 +19,15 @@ async function getVideosFromPlaylist(
   month: string,
   day: number
 ): Promise<(Video | FWFGVideo)[]> {
-  const playlistVideos: (Video | FWFGVideo)[] = await ctx.postgres
-    .query(sql.unsafe`SELECT * from playlist where year = ${+year} and month = ${+month} and day = ${day}`)
-    .then((res) => res.rows)
+  const playlistVideos: (Video | FWFGVideo)[] = await ctx.firestore
+    .collection('playlist')
+    .where('year', '==', +year)
+    .where('month', '==', +month)
+    .where('day', '==', day)
+    .get()
+    .then((snapshot) => snapshot.docs.map((doc) => doc.data() as PlaylistRow))
+    // Callback buttons use the video index. Keep FWFG first and preserve the order of YouTube parts.
+    .then((rows) => sortBy(rows, ['video_id', 'fwfg_url']))
     .then((rows: PlaylistRow[]) =>
       rows.map((row) => ({
         // convert playlist row to Video or FWFGVideo

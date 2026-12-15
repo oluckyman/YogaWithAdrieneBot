@@ -1,6 +1,5 @@
 import { Extra } from 'telegraf'
 import { ExtraPhoto } from 'telegraf/typings/telegram-types.d'
-import { sql } from 'slonik'
 import { reportError } from './utils'
 import type { BotMiddleware } from './models/bot'
 
@@ -59,13 +58,9 @@ const replyCalendar: BotMiddleware = async (ctx) => {
   // Monthly Calendar
   //
 
-  const calendar: { calendar_url: string; playlist_url: string } = await ctx.postgres
-    .query(
-      sql.unsafe`SELECT calendar_url, playlist_url FROM calendars where year = ${ctx.now.getFullYear()} and month = ${
-        ctx.now.getMonth() + 1
-      }`
-    )
-    .then((res) => res.rows[0])
+  const month = String(ctx.now.getMonth() + 1).padStart(2, '0')
+  const calendarDoc = await ctx.firestore.doc(`calendars/${ctx.now.getFullYear()}-${month}`).get()
+  const calendar = calendarDoc.data() as { calendar_url: string; playlist_url: string } | undefined
 
   if (!calendar) {
     return noCalendarMessage(`No calendar record for ${ctx.now.toISOString().substring(0, 7)} in DB`)
